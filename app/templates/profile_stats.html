@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="stats-wrap">
+  <div class="stats-header">
+    <h1>Thống kê tài khoản</h1>
+    <p style="color: white;">Thông tin chi tiết về hoạt động tài khoản của bạn</p>
+  </div>
+
+  <!-- Login Statistics -->
+  <section class="stats-section">
+    <h2>📊 Thống kê đăng nhập</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.today_logins }}</div>
+        <div class="stat-label">Hôm nay</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.week_logins }}</div>
+        <div class="stat-label">Tuần này</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.month_logins }}</div>
+        <div class="stat-label">Tháng này</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.total_logins }}</div>
+        <div class="stat-label">Tổng cộng</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security Statistics -->
+  <section class="stats-section">
+    <h2>🔒 Thống kê bảo mật</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.password_changes }}</div>
+        <div class="stat-label">Lần đổi mật khẩu</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.days_since_password_change or 'N/A' }}</div>
+        <div class="stat-label">Ngày từ lần đổi cuối</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.failed_attempts }}</div>
+        <div class="stat-label">Đăng nhập thất bại</div>
+      </div>
+      <div
+        class="stat-card security-{{ 'high' if stats.security_score > 80 else 'medium' if stats.security_score > 50 else 'low' }}">
+        <div class="stat-value">{{ stats.security_score }}%</div>
+        <div class="stat-label">Điểm bảo mật</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Session Statistics -->
+  <section class="stats-section">
+    <h2>⏱️ Thống kê phiên làm việc</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.avg_session_minutes }}m</div>
+        <div class="stat-label">Thời gian trung bình</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.longest_session_minutes }}m</div>
+        <div class="stat-label">Phiên dài nhất</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.unique_devices }}</div>
+        <div class="stat-label">Thiết bị khác nhau</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.active_sessions }}</div>
+        <div class="stat-label">Phiên đang hoạt động</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Account Information -->
+  <section class="stats-section">
+    <h2>👤 Thông tin tài khoản</h2>
+    <div class="stats-info">
+      <div class="info-row">
+        <span class="info-label">Tên tài khoản:</span>
+        <span class="info-value">{{ user.username }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Tuổi tài khoản:</span>
+        <span class="info-value">{{ stats.account_age_days }} ngày</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Tạo lúc:</span>
+        <span class="info-value">{{ stats.created_at.strftime('%d/%m/%Y %H:%M') if stats.created_at else 'N/A' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Đăng nhập cuối:</span>
+        <span class="info-value">{{ stats.last_login.strftime('%d/%m/%Y %H:%M') if stats.last_login else 'N/A' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">IP gần nhất:</span>
+        <span class="info-value">{{ stats.latest_ip }}</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% endblock %}

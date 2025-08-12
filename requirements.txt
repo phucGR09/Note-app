@@ -1,0 +1,15 @@
+Flask
+Flask-WTF
+Flask-SQLAlchemy
+python-dotenv
+gunicorn
+flask-pymongo
+python-dotenv
+werkzeug
+Flask-Session
+redis
+qdrant-client
+sentence-transformers
+ollama
+nltk
+tiktoken

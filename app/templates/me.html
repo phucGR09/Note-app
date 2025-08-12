@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="me-wrap">
+  <section class="me-hero">
+    <div class="me-avatar">{{ (session.get('username','?')[:1] or '?')|upper }}</div>
+    <div class="me-info">
+      <h1 class="me-name">{{ session.get('username','Guest') }}</h1>
+      <p class="me-sub">Hồ sơ tài khoản của bạn</p>
+      <div class="me-actions">
+        <!-- <a class="chip action" href="{{ url_for('auth.logout') }}">Đăng xuất</a> -->
+        <a class="chip" href="{{url_for('auth.change_password')}}">Đổi mật khẩu</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="me-cards-combined">
+    <div class="me-cards-flex">
+      <article class="me-card me-card-popular">
+        <h3>Danh mục phổ biến</h3>
+        <ul class="me-list">
+          <li><a href="{{ url_for('notes.category_view', cat='study') }}">📖 Học tập</a></li>
+          <li><a href="{{ url_for('notes.category_view', cat='work') }}">💼 Làm việc</a></li>
+          <li><a href="{{ url_for('notes.category_view', cat='food') }}">🍔 Ăn uống</a></li>
+          <li><a href="{{ url_for('notes.category_view', cat='shopping') }}">🛒 Mua sắm</a></li>
+        </ul>
+      </article>
+      <div class="me-divider"></div>
+      <article class="me-card me-card-settings">
+        <h3>Cài đặt</h3>
+        <ul class="me-list">
+          <li><a href="#" onclick="alert('Sẽ có sớm!')">Thông báo</a></li>
+          <li><a href="#" onclick="alert('Sẽ có sớm!')">Bảo mật</a></li>
+          <li><a href="#" onclick="alert('Sẽ có sớm!')">Xóa tài khoản</a></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+</div>
+
+{% endblock %}

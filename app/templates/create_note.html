@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="compose-root" data-color="#fef9c3"> {# màu mặc định #}
+
+  <!-- HERO (header) bọc trong khung -->
+  <section class="compose-hero compose-card">
+    <div class="compose-head">
+      <a class="chip-back" href="{{ url_for('notes.index') }}">⟵ Quay lại</a>
+      <h2 class="compose-title">Tạo ghi chú mới</h2>
+    </div>
+    <p class="compose-sub">Điền tiêu đề, chọn màu và bắt đầu viết nội dung của bạn.</p>
+  </section>
+
+  <form method="POST" class="compose-grid">
+
+    <!-- CỘT TRÁI: TIÊU ĐỀ + CHỌN MÀU -->
+    <div class="left-stack">
+      <!-- Card: Tiêu đề + Chủ đề -->
+      <section class="compose-card title-card">
+        <label class="field-label">Tiêu đề</label>
+        <input class="title-input" type="text" name="title" required placeholder="Nhập tiêu đề thật ngắn gọn…">
+
+        <label class="field-label mt-12">Chủ đề</label>
+        <div class="chip-row">
+          {% set pc = preset_cat or '' %}
+          <label class="chip">
+            <input type="radio" name="category" value="general" {{ 'checked' if pc=='' or pc=='general' else '' }}>
+            <span>🏷 Tổng hợp</span>
+          </label>
+          <label class="chip">
+            <input type="radio" name="category" value="study" {{ 'checked' if pc=='study' else '' }}>
+            <span>📖 Học tập</span>
+          </label>
+          <label class="chip">
+            <input type="radio" name="category" value="work" {{ 'checked' if pc=='work' else '' }}>
+            <span>💼 Làm việc</span>
+          </label>
+          <label class="chip">
+            <input type="radio" name="category" value="food" {{ 'checked' if pc=='food' else '' }}>
+            <span>🍔 Ăn uống</span>
+          </label>
+          <label class="chip">
+            <input type="radio" name="category" value="shopping" {{ 'checked' if pc=='shopping' else '' }}>
+            <span>🛒 Mua sắm</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Card: Chọn màu note (cùng kích thước, nằm dưới) -->
+      <section class="compose-card color-card">
+        <label class="field-label">Chọn màu cho note</label>
+        <div class="swatch-row" role="radiogroup" aria-label="Chọn màu">
+          {% set palette = [
+          '#fef9c3', '#bbf7d0', '#bae6fd', '#fbcfe8', '#fed7aa', '#ddd6fe'
+          ] %}
+          {% for c in palette %}
+          <button type="button" class="swatch" data-color="{{ c }}" style="--swatch-color: {{ c }};"
+            aria-label="Màu {{ c }}">
+            <span></span>
+          </button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="color" id="note-color" value="#fef9c3">
+        <p class="color-hint">Màu sẽ áp dụng cho viền & điểm nhấn của khung nội dung.</p>
+      </section>
+    </div>
+
+    <!-- CỘT PHẢI: NỘI DUNG -->
+    <section class="compose-card content-card">
+      <label class="field-label">Nội dung</label>
+
+      <!-- khung biên rộng + đổi màu theo biến CSS -->  
+      <div class="content-frame">
+        <textarea style="color: #cde1fd;" class="content-input" name="content" rows="18"
+          placeholder="Ghi nội dung ghi chú của bạn ở đây…"></textarea>
+      </div>
+    </section>
+
+    <!-- HÀNH ĐỘNG -->
+    <div class="compose-actions">
+      <button type="submit" class="btn-primary">💾 Lưu</button>
+      <a class="btn-secondary" href="{{ url_for('notes.index') }}">Hủy</a>
+    </div>
+  </form>
+
+</div> <!-- /.compose-root -->
+
+<!-- JS đổi màu động -->
+<script>
+  (function () {
+    const root = document.querySelector('.compose-root');
+    const hidden = document.getElementById('note-color');
+    const swatches = document.querySelectorAll('.swatch');
+
+    function setColor(hex) {
+      root.style.setProperty('--note-accent', hex);
+      hidden.value = hex;
+      swatches.forEach(s => s.classList.toggle('active', s.dataset.color === hex));
+    }
+
+    swatches.forEach(s => {
+      s.addEventListener('click', () => setColor(s.dataset.color));
+    });
+
+    // khởi tạo
+    setColor(hidden.value || '#fef9c3');
+  })();
+</script>
+
+{% endblock %}

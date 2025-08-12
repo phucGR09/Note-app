@@ -1,0 +1,588 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="storage-wrap">
+  <!-- Header Section -->
+  <section class="storage-header">
+    <div class="header-content">
+      <div class="header-icon">💾</div>
+      <h1 class="header-title">Storage</h1>
+      <p class="header-subtitle">Kho lưu trữ ghi chú quan trọng của bạn</p>
+    </div>
+
+    <div class="storage-stats">
+      <div class="stat-item">
+        <span class="stat-number">{{ notes|length }}</span>
+        <span class="stat-label">Stored Notes</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search Section -->
+  {% if notes|length > 0 %}
+  <section class="storage-search">
+    <form method="get" class="search-form">
+      <div class="search-input-wrap">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+          <path
+            d="M8.5 2a6.5 6.5 0 0 1 5.18 10.56l4.13 4.13a1 1 0 0 1-1.42 1.42l-4.13-4.13A6.5 6.5 0 1 1 8.5 2zm0 2a4.5 4.5 0 1 0 0 9a4.5 4.5 0 0 0 0-9z" />
+        </svg>
+        <input type="search" name="q" placeholder="Tìm kiếm trong storage..." value="{{ q }}" class="search-input">
+        {% if q %}
+        <a href="{{ url_for('notes.storage') }}" class="clear-search" title="Xóa tìm kiếm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+          </svg>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  <!-- Notes Grid -->
+  <section class="storage-notes">
+    {% if notes %}
+    {% if q %}
+    <div class="search-results-info">
+      <p>Tìm thấy <strong>{{ notes|length }}</strong> kết quả cho "<strong>{{ q }}</strong>"</p>
+    </div>
+    {% endif %}
+
+    <div class="notes-grid">
+      {% for note in notes %}
+      <div class="storage-note-card" style="background-color: {{ note.color or '#fef9c3' }};">
+        <!-- Storage badge -->
+        <div class="storage-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M2 17H22V19C22 20.1 21.1 21 20 21H4C2.9 21 2 20.1 2 19V17ZM5 18C4.45 18 4 17.55 4 17S4.45 16 5 16 6 16.45 6 17 5.55 18 5 18Z" />
+          </svg>
+          Stored
+        </div>
+
+        <!-- Note content -->
+        <h3 class="note-title">{{ note.title }}</h3>
+        {% if note.content %}
+        <div class="note-snippet">{{ note.content[:150] }}{% if note.content|length > 150 %}...{% endif %}</div>
+        {% endif %}
+
+        <!-- Note metadata -->
+        <div class="note-meta">
+          <div class="meta-left">
+            {% if note.category and note.category != 'general' %}
+            <span class="category-badge">{{ note.category }}</span>
+            {% endif %}
+            <span class="note-date">{{ note.created_at.strftime('%d/%m/%Y') }}</span>
+          </div>
+          <div class="meta-right">
+            {% if note.view_count %}
+            <span class="view-count" title="Lượt xem">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 9C10.9 9 10 9.9 10 11S10.9 13 12 13 14 12.1 14 11 13.1 9 12 9ZM12 4.5C7 4.5 2.73 7.61 1 12C2.73 16.39 7 19.5 12 19.5S21.27 16.39 23 12C21.27 7.61 17 4.5 12 4.5ZM12 17C9.24 17 7 14.76 7 12S9.24 7 12 7 17 9.24 17 12 14.76 17 12 17Z" />
+              </svg>
+              {{ note.view_count }}
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="storage-actions">
+          <a href="{{ url_for('notes.view_note', note_id=note._id) }}" class="action-btn view-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 4.5C7 4.5 2.73 7.61 1 12C2.73 16.39 7 19.5 12 19.5S21.27 16.39 23 12C21.27 7.61 17 4.5 12 4.5ZM12 17C9.24 17 7 14.76 7 12S9.24 7 12 7 17 9.24 17 12 14.76 17 12 17ZM12 9C10.9 9 10 9.9 10 11S10.9 13 12 13 14 12.1 14 11 13.1 9 12 9Z" />
+            </svg>
+            View
+          </a>
+
+          <a href="{{ url_for('notes.edit', note_id=note._id) }}" class="action-btn edit-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M3 17.25V21H6.75L17.81 9.94L14.06 6.19L3 17.25ZM20.71 7.04C21.1 6.65 21.1 6.02 20.71 5.63L18.37 3.29C17.98 2.9 17.35 2.9 16.96 3.29L15.13 5.12L18.88 8.87L20.71 7.04Z" />
+            </svg>
+            Edit
+          </a>
+
+          <button class="action-btn remove-btn" onclick="removeFromStorage('{{ note._id }}')" title="Xóa khỏi storage">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM19 4H15.5L14.5 3H9.5L8.5 4H5V6H19V4Z" />
+            </svg>
+            Remove
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-storage">
+      <div class="empty-art">
+        <svg width="120" height="120" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M2 17H22V19C22 20.1 21.1 21 20 21H4C2.9 21 2 20.1 2 19V17ZM5 18C4.45 18 4 17.55 4 17S4.45 16 5 16 6 16.45 6 17 5.55 18 5 18ZM2 14H22V15C22 15.55 21.55 16 21 16H3C2.45 16 2 15.55 2 15V14ZM2 11H22V12C22 12.55 21.55 13 21 13H3C2.45 13 2 12.55 2 12V11ZM2 8H22V9C22 9.55 21.55 10 21 10H3C2.45 10 2 9.55 2 9V8ZM2 5H22V6C22 6.55 21.55 7 21 7H3C2.45 7 2 6.55 2 6V5ZM2 2H22V3C22 3.55 21.55 4 21 4H3C2.45 4 2 3.55 2 3V2Z" />
+        </svg>
+      </div>
+      <h3 class="empty-title">
+        {% if q %}
+        Không tìm thấy ghi chú nào
+        {% else %}
+        Storage trống
+        {% endif %}
+      </h3>
+      <p class="empty-subtitle">
+        {% if q %}
+        Thử tìm kiếm với từ khóa khác hoặc <a href="{{ url_for('notes.storage') }}">xem tất cả</a>
+        {% else %}
+        Chưa có ghi chú nào được lưu trong storage.
+        <br>Hãy thêm những ghi chú quan trọng vào đây để bảo vệ chúng khỏi việc xóa nhầm.
+        {% endif %}
+      </p>
+      {% if not q %}
+      <a href="{{ url_for('notes.index') }}" class="empty-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 4.5C7 4.5 2.73 7.61 1 12C2.73 16.39 7 19.5 12 19.5S21.27 16.39 23 12C21.27 7.61 17 4.5 12 4.5ZM12 17C9.24 17 7 14.76 7 12S9.24 7 12 7 17 9.24 17 12 14.76 17 12 17ZM12 9C10.9 9 10 9.9 10 11S10.9 13 12 13 14 12.1 14 11 13.1 9 12 9Z" />
+        </svg>
+        Xem tất cả ghi chú
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Toast notification container -->
+<div id="toast-container"></div>
+
+<style>
+  .storage-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 16px 40px;
+  }
+
+  /* Header */
+  .storage-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    padding: 60px 40px;
+    margin-bottom: 40px;
+    color: white;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header-icon {
+    font-size: 3.5rem;
+    margin-bottom: 20px;
+  }
+
+  .header-title {
+    font-size: 3rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  .header-subtitle {
+    font-size: 1.2rem;
+    opacity: 0.9;
+    margin-bottom: 30px;
+  }
+
+  .storage-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-number {
+    display: block;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Search */
+  .storage-search {
+    margin-bottom: 30px;
+  }
+
+  .search-form {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    color: #6b7280;
+    z-index: 1;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 16px 16px 16px 48px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 16px;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .clear-search {
+    position: absolute;
+    right: 16px;
+    color: #6b7280;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+  }
+
+  .clear-search:hover {
+    background-color: #f3f4f6;
+  }
+
+  .search-results-info {
+    margin-bottom: 24px;
+    color: #6b7280;
+  }
+
+  /* Notes Grid */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+
+  .storage-note-card {
+    background: #fef9c3;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+    position: relative;
+    border: 2px solid transparent;
+  }
+
+  .storage-note-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .storage-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.1);
+    color: #374151;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .note-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .note-snippet {
+    color: #374151;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+  }
+
+  .note-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+  }
+
+  .meta-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .category-badge {
+    background: rgba(0, 0, 0, 0.15);
+    color: #374151;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+    text-transform: capitalize;
+  }
+
+  .note-date,
+  .view-count {
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .view-count {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .storage-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .action-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .view-btn {
+    background: #3b82f6;
+    color: white;
+  }
+
+  .view-btn:hover {
+    background: #2563eb;
+    color: white;
+  }
+
+  .edit-btn {
+    background: #f59e0b;
+    color: white;
+  }
+
+  .edit-btn:hover {
+    background: #d97706;
+    color: white;
+  }
+
+  .remove-btn {
+    background: #ef4444;
+    color: white;
+  }
+
+  .remove-btn:hover {
+    background: #dc2626;
+  }
+
+  /* Empty State */
+  .empty-storage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 20px;
+    color: #6b7280;
+  }
+
+  .empty-art {
+    margin-bottom: 24px;
+    opacity: 0.6;
+  }
+
+  .empty-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 12px;
+  }
+
+  .empty-subtitle {
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 32px;
+    max-width: 500px;
+  }
+
+  .empty-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #3b82f6;
+    color: white;
+    text-decoration: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+  }
+
+  .empty-btn:hover {
+    background: #2563eb;
+    color: white;
+  }
+
+  /* Toast Notifications */
+  #toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+  }
+
+  .toast {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    margin-bottom: 12px;
+    min-width: 300px;
+    border-left: 4px solid;
+    animation: slideIn 0.3s ease;
+  }
+
+  .toast.success {
+    border-left-color: #22c55e;
+  }
+
+  .toast.error {
+    border-left-color: #ef4444;
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .storage-header {
+      padding: 40px 24px;
+    }
+
+    .header-title {
+      font-size: 2.2rem;
+    }
+
+    .notes-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .storage-actions {
+      flex-direction: column;
+    }
+
+    .action-btn {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .storage-wrap {
+      padding: 0 12px 40px;
+    }
+
+    .storage-note-card {
+      padding: 20px;
+    }
+  }
+</style>
+
+<script>
+  function removeFromStorage(noteId) {
+    if (!confirm('Bạn có chắc chắn muốn xóa ghi chú này khỏi storage?')) {
+      return;
+    }
+
+    fetch(`/api/storage/remove/${noteId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          showToast('Đã xóa khỏi storage', 'success');
+          // Reload page after a short delay
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        } else {
+          showToast('Có lỗi xảy ra: ' + (data.error || 'Unknown error'), 'error');
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        showToast('Có lỗi xảy ra khi xóa khỏi storage', 'error');
+      });
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+
+    container.appendChild(toast);
+
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.parentNode.removeChild(toast);
+      }
+    }, 3000);
+  }
+</script>
+
+{% endblock %}

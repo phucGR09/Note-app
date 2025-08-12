@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+
+<form method="POST" action="{{ url_for('notes.edit', note_id=note._id|string) }}" id="editForm">
+  <input type="hidden" name="category" value="{{ note.category or 'general' }}">
+  <input type="hidden" name="color" id="colorInput" value="{{ note.color or '' }}">
+  <input type="hidden" id="origTitle" value="{{ note.title }}">
+  <input type="hidden" id="origContent" value="{{ note.content }}">
+  <input type="hidden" id="origColor" value="{{ note.color or '' }}">
+
+  <div class="editor-wrap">
+    <div class="editor-main">
+      <!-- Toolbar trên -->
+      <div class="toolbar-top">
+        <a class="chip-back" href="{{ url_for('notes.index') }}">
+          <svg class="icon" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"
+            fill="currentColor">
+            <path
+              d="M10.482,19.5a1.5,1.5,0,0,1-1.06-.439L4.836,14.475a3.505,3.505,0,0,1,0-4.95L9.422,4.939a1.5,1.5,0,0,1,2.121,2.122L6.957,11.646a.5.5,0,0,0,0,.708l4.586,4.585A1.5,1.5,0,0,1,10.482,19.5Z" />
+            <path
+              d="M17.482,19.5a1.5,1.5,0,0,1-1.06-.439l-6-6a1.5,1.5,0,0,1,0-2.122l6-6a1.5,1.5,0,1,1,2.121,2.122L13.6,12l4.939,4.939A1.5,1.5,0,0,1,17.482,19.5Z" />
+          </svg>
+          Quay lại
+        </a>
+        <button class="chip-btn" type="button" id="btnClear">
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" id="Layer_1" data-name="Layer 1" viewBox="0 0 24 24"
+            width="512" height="512">
+            <path
+              d="m22.975,12.632c.661-.661,1.025-1.54,1.025-2.475s-.364-1.814-1.025-2.475l-5.656-5.657c-1.364-1.364-3.584-1.366-4.95,0L1.055,13.339c-1.365,1.365-1.365,3.585,0,4.95l4.712,4.711h18.233v-3h-8.394l7.368-7.368ZM14.489,4.146c.194-.194.512-.196.708,0l5.656,5.657c.128.127.146.276.146.353,0,.078-.02.227-.146.354l-4.861,4.861-6.364-6.364,4.861-4.861Zm-7.48,15.854l-3.833-3.833c-.195-.195-.195-.512,0-.708l4.332-4.332,6.364,6.364-2.507,2.507h-4.355Z" />
+          </svg>
+
+          Xóa nội dung</button>
+        <button class="chip-btn" type="button" id="btnDuplicate">
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" id="Layer_1" data-name="Layer 1" viewBox="0 0 24 24"
+            width="512" height="512">
+            <path
+              d="m19,16h-6c-2.757,0-5-2.243-5-5v-6c0-2.757,2.243-5,5-5h6c2.757,0,5,2.243,5,5v6c0,2.757-2.243,5-5,5Zm-8,8h-6c-2.757,0-5-2.243-5-5v-6c0-2.757,2.243-5,5-5,.553,0,1,.448,1,1v2c0,3.86,3.141,7,7,7h2c.553,0,1,.448,1,1,0,2.757-2.243,5-5,5Z" />
+          </svg>
+          Tạo bản sao
+        </button>
+
+
+        <button class="chip-btn" type="button" id="btnPalette">
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" id="Layer_1" data-name="Layer 1" viewBox="0 0 24 24"
+            width="512" height="512">
+            <path
+              d="M23.305,16.25a1.888,1.888,0,0,1-1.377,1.177,1.912,1.912,0,0,1-1.769-.521l-.1-.1a3.567,3.567,0,0,0-6.089,2.553l.04,4.516-.924.077c-.331.028-.663.05-1,.05A12,12,0,0,1,3.745,3.371,11.885,11.885,0,0,1,12.5.007,12.155,12.155,0,0,1,24.08,11.7,11.924,11.924,0,0,1,23.305,16.25Zm-6.19-8.2A1.5,1.5,0,1,0,18.95,9.115,1.5,1.5,0,0,0,17.115,8.05Zm-5-3A1.5,1.5,0,1,0,13.95,6.115,1.5,1.5,0,0,0,12.115,5.05Zm-5,3A1.5,1.5,0,1,0,8.95,9.115,1.5,1.5,0,0,0,7.115,8.05Zm0,6A1.5,1.5,0,1,0,8.95,15.115,1.5,1.5,0,0,0,7.115,14.05Z" />
+          </svg>
+
+          Đổi màu nền
+        </button>
+      </div>
+
+      <!-- Khung chỉnh sửa -->
+      <div class="editor-card" id="editorCard" style="--card-bg: {{ note.color|default('#fff', true) }};">
+        <input class="editor-title" type="text" name="title" placeholder="Tiêu đề..." value="{{ note.title }}" required>
+        <textarea class="editor-content" name="content" id="contentArea"
+          placeholder="Nội dung...">{{ note.content }}</textarea>
+      </div>
+
+      <!-- Toolbar dưới -->
+      <div class="toolbar-bottom">
+        <button class="btn-xl btn-save" type="submit">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"
+            fill="currentColor">
+            <path
+              d="M7.8,21.425A2.542,2.542,0,0,1,6,20.679L.439,15.121,2.561,13,7.8,18.239,21.439,4.6l2.122,2.121L9.6,20.679A2.542,2.542,0,0,1,7.8,21.425Z" />
+          </svg>
+          Cập nhật</button>
+        <button class="btn-xl btn-undo" type="button" id="btnUndo">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"
+            fill="currentColor">
+            <path
+              d="M20.5,6H4.508l3.45-3.45L5.837.429.887,5.379a3,3,0,0,0,0,4.242l4.95,4.95L7.958,12.45,4.508,9H20.5a.5.5,0,0,1,.5.5v11a.5.5,0,0,1-.5.5H2v3H20.5A3.5,3.5,0,0,0,24,20.5V9.5A3.5,3.5,0,0,0,20.5,6Z" />
+          </svg>
+          Hoàn tác</button>
+      </div>
+    </div>
+
+    <!-- Sidebar chọn màu -->
+    <aside class="editor-right">
+      <div class="palette" id="paletteBox">
+        <h4>Chọn màu nền</h4>
+        <div class="swatch-col">
+          <div class="swatch c-yellow" data-color="#fef9c3"><span class="tag">Yellow</span><small>#fef9c3</small></div>
+          <div class="swatch c-green" data-color="#bbf7d0"><span class="tag">Green</span><small>#bbf7d0</small></div>
+          <div class="swatch c-blue" data-color="#bae6fd"><span class="tag">Blue</span><small>#bae6fd</small></div>
+          <div class="swatch c-pink" data-color="#fbcfe8"><span class="tag">Pink</span><small>#fbcfe8</small></div>
+          <div class="swatch c-orange" data-color="#fed7aa"><span class="tag">Orange</span><small>#fed7aa</small></div>
+          <div class="swatch c-purple" data-color="#ddd6fe"><span class="tag">Purple</span><small>#ddd6fe</small></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</form>
+
+<script>
+  const editorCard = document.getElementById('editorCard');
+  const colorInput = document.getElementById('colorInput');
+  const paletteBox = document.getElementById('paletteBox');
+
+  document.getElementById('btnPalette').addEventListener('click', () => {
+    paletteBox.classList.toggle('open');
+  });
+
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.addEventListener('click', () => {
+      const color = el.getAttribute('data-color');
+      editorCard.style.setProperty('--card-bg', color);
+      colorInput.value = color;
+    });
+  });
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    document.getElementById('contentArea').value = '';
+  });
+
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    document.querySelector('input[name="title"]').value = document.getElementById('origTitle').value;
+    document.getElementById('contentArea').value = document.getElementById('origContent').value;
+    const origColor = document.getElementById('origColor').value || '#fff';
+    editorCard.style.background = origColor;
+    colorInput.value = origColor;
+  });
+
+  document.getElementById('btnDuplicate').addEventListener('click', async () => {
+    const res = await fetch('{{ url_for("notes.duplicate", note_id=note._id|string) }}', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'fetch' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.id) {
+        window.location.href = '{{ url_for("notes.edit", note_id="__ID__") }}'.replace('__ID__', data.id);
+      } else {
+        alert('Không tạo được bản sao.');
+      }
+    } else {
+      alert('Không tạo được bản sao.');
+    }
+  });
+</script>
+{% endblock %}

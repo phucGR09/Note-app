@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Hero màu theo chủ đề: truyền class cat-{{cat}} để set màu -->
+<section class="cat-hero cat-{{ cat|e }}">
+  <div class="hero-inner">
+    <div class="hero-left">
+      <a class="chip-back" href="{{ url_for('notes.index') }}">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"
+          fill="currentColor">
+          <path
+            d="M10.482,19.5a1.5,1.5,0,0,1-1.06-.439L4.836,14.475a3.505,3.505,0,0,1,0-4.95L9.422,4.939a1.5,1.5,0,0,1,2.121,2.122L6.957,11.646a.5.5,0,0,0,0,.708l4.586,4.585A1.5,1.5,0,0,1,10.482,19.5Z" />
+          <path
+            d="M17.482,19.5a1.5,1.5,0,0,1-1.06-.439l-6-6a1.5,1.5,0,0,1,0-2.122l6-6a1.5,1.5,0,1,1,2.121,2.122L13.6,12l4.939,4.939A1.5,1.5,0,0,1,17.482,19.5Z" />
+        </svg>
+        Quay lại</a>
+      <h1 class="cat-title">
+        {% if cat == 'study' %}📖 Học tập
+        {% elif cat == 'work' %}💼 Làm việc
+        {% elif cat == 'food' %}🍔 Ăn uống
+        {% elif cat == 'shopping' %}🛒 Mua sắm
+        {% else %}🗂️ {{ cat }}
+        {% endif %}
+      </h1>
+    </div>
+    <div class="hero-right">
+      <a class="chip action" href="{{ url_for('notes.create', category=cat) }}">＋ Tạo ghi chú {{ cat }}</a>
+    </div>
+  </div>
+</section>
+
+<!-- Grid feed (giống index, có stretched-link click toàn card) -->
+<div class="notes-grid">
+  {% for n in notes %}
+  <div class="note-card" style="background-color: var(--brand);">
+    <a class="stretched-link" href="{{ url_for('notes.view_note', note_id=n._id|string) }}"
+      aria-label="Xem ghi chú: {{ n.title }}"></a>
+
+    <div class="note-title">{{ n.title }}</div>
+    <div class="note-snippet">
+      {{ (n.content or '')[:160] }}{% if (n.content or '')|length > 160 %}…{% endif %}
+    </div>
+    <div class="note-meta">
+      <span class="badge">{{ n.category or 'general' }}</span>
+      <div class="note-actions">
+        <a href="{{ url_for('notes.edit', note_id=n._id|string) }}">Sửa</a>
+        <form action="{{ url_for('notes.delete', note_id=n._id|string) }}" method="post"
+          onsubmit="return confirm('Xóa ghi chú này?')">
+          <button type="submit">Xóa</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <!-- Empty state riêng cho category -->
+  <section class="empty-wrap" style="column-span: all;">
+    <div class="empty-art">
+      <svg viewBox="0 0 140 140" aria-hidden="true">
+        <defs>
+          <filter id="s2" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#cbd5e1" flood-opacity="0.5" />
+          </filter>
+        </defs>
+        <rect x="32" y="24" rx="10" ry="10" width="64" height="84" fill="#ffffff" stroke="#e5e7eb" filter="url(#s2)" />
+        <rect x="42" y="40" width="44" height="6" rx="3" fill="#e5e7eb" />
+        <rect x="42" y="54" width="38" height="6" rx="3" fill="#e5e7eb" />
+        <rect x="42" y="68" width="44" height="6" rx="3" fill="#e5e7eb" />
+        <circle cx="88" cy="86" r="16" fill="#fff7ed" stroke="#fb923c" stroke-width="3" />
+        <line x1="99" y1="97" x2="112" y2="110" stroke="#fb923c" stroke-width="5" stroke-linecap="round" />
+      </svg>
+    </div>
+    <h3 class="empty-title">Chưa có ghi chú trong chủ đề này</h3>
+    <p class="empty-sub">Tạo ghi chú đầu tiên cho chủ đề “{{ cat }}”.</p>
+    <a class="empty-btn" href="{{ url_for('notes.create', category=cat) }}">＋ Tạo ghi chú {{ cat }}</a>
+  </section>
+  {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'auth_base.html' %}
+{% block content %}
+<div class="auth-card">
+  <h1 class="auth-title">Create account</h1>
+  <p class="auth-subtitle">
+    Tạo tài khoản mới để bắt đầu ghi chú và đồng bộ dữ liệu của bạn.
+  </p>
+
+  {% if error %}
+    <div class="auth-alert">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" class="auth-form">
+    <div class="form-field">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="Type your Username" required>
+    </div>
+
+    <div class="form-field password-field">
+      <label>Password</label>
+      <input id="reg-pass" type="password" name="password" placeholder="••••••••" required>
+      <button type="button" class="eye-btn" aria-label="toggle password" onclick="togglePass('reg-pass', this)">👁️</button>
+    </div>
+
+    <div class="auth-actions">
+      <button type="submit" class="btn-dark">Register</button>
+      <a class="btn-outline" href="{{ url_for('auth.login') }}">Back to Login</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  function togglePass(id, el){
+    const i = document.getElementById(id);
+    i.type = i.type === 'password' ? 'text' : 'password';
+    el.classList.toggle('on');
+  }
+</script>
+{% endblock %}

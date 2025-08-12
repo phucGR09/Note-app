@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block content %}
+{# ===================== RECENTLY ===================== #}
+{% if recent_notes and recent_notes|length > 0 %}
+<section class="deck-section">
+  <div class="deck-head">
+    <h3 class="deck-title">Recent Folders</h3>
+    <div class="deck-tabs">
+      <span class="tab active">This Week</span>
+    </div>
+  </div>
+  <div class="deck-wrap">
+    <button class="deck-nav prev" aria-label="Scroll left">‹</button>
+    <div class="deck-scroll">
+      {% for n in recent_notes %}
+      <a class="card-note-lg" style="background-color: var(--brand);"
+        href="{{ url_for('notes.view_note', note_id=n._id|string) }}">
+        <div class="card-top">
+          <div class="note-icon">
+            {% set cat = (n.category or 'general') %}
+            <img src="{{ url_for('static', filename='icons/cat-' ~ cat ~ '.svg') }}" alt="{{ cat }}" width="22"
+              height="22">
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-title" title="{{ n.title }}">{{ n.title }}</div>
+          <div class="card-sub">
+            Lần cuối mở {{ (n.last_opened_at or n.created_at)|timeago }} trước
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <button class="deck-nav next" aria-label="Scroll right">›</button>
+  </div>
+</section>
+{% endif %}
+
+{# ===================== MOST OPENED ===================== #}
+{% if popular_notes and popular_notes|length > 0 %}
+<section class="deck-section">
+  <div class="deck-head">
+    <h3 class="deck-title">Most opened</h3>
+    <div class="deck-tabs"><span class="tab active">All time</span></div>
+  </div>
+  <div class="deck-wrap">
+    <button class="deck-nav prev" aria-label="Scroll left">‹</button>
+    <div class="deck-scroll">
+      {% for n in popular_notes %}
+      <a class="card-note-lg" style="background-color: var(--brand);"
+        href="{{ url_for('notes.view_note', note_id=n._id|string) }}">
+        <div class="card-top">
+          <div class="note-icon">
+            {% set cat = (n.category or 'general') %}
+            <img src="{{ url_for('static', filename='icons/cat-' ~ cat ~ '.svg') }}" alt="{{ cat }}" width="22"
+              height="22">
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="card-title" title="{{ n.title }}">{{ n.title }}</div>
+          <div class="card-sub">
+            Lần cuối mở {{ (n.last_opened_at or n.created_at)|timeago }} trước
+            <span class="view-pill">👁 {{ n.view_count or 0 }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <button class="deck-nav next" aria-label="Scroll right">›</button>
+  </div>
+</section>
+{% endif %}
+
+<div class="allnotes-header">
+  <h1 class="allnotes-title">All notes</h1>
+</div>
+<div class="notes-grid">
+
+  {% for n in notes %}
+  <div class="note-card" style="background-color: var(--brand);">
+    <!-- anchor phủ toàn card: không chứa nội dung, chỉ để click -->
+    <a class="stretched-link" href="{{ url_for('notes.view_note', note_id=n._id|string) }}"
+      aria-label="Xem ghi chú: {{ n.title }}"></a>
+
+    <div class="note-title">{{ n.title }}</div>
+    <div class="note-snippet">
+      {{ (n.content or '')[:140] }}{% if (n.content or '')|length > 140 %}…{% endif %}
+    </div>
+
+    <div class="note-meta">
+      <span class="badge">{{ n.category or 'general' }}</span>
+
+      <!-- khu action nổi trên anchor -->
+      <div class="note-actions">
+        <a href="{{ url_for('notes.edit', note_id=n._id|string) }}">Sửa</a>
+        <form action="{{ url_for('notes.delete', note_id=n._id|string) }}" method="post"
+          onsubmit="return confirm('Xóa ghi chú này?')">
+          <button type="submit">Xóa</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <section class="empty-wrap">
+    <div class="empty-art">
+      <svg viewBox="0 0 140 140" aria-hidden="true">
+        <defs>
+          <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#cbd5e1" flood-opacity="0.5" />
+          </filter>
+        </defs>
+        <rect x="32" y="24" rx="10" ry="10" width="64" height="84" fill="#ffffff" stroke="#e5e7eb" filter="url(#s)" />
+        <rect x="42" y="40" width="44" height="6" rx="3" fill="#e5e7eb" />
+        <rect x="42" y="54" width="38" height="6" rx="3" fill="#e5e7eb" />
+        <rect x="42" y="68" width="44" height="6" rx="3" fill="#e5e7eb" />
+        <circle cx="88" cy="86" r="16" fill="#fff7ed" stroke="#fb923c" stroke-width="3" />
+        <line x1="99" y1="97" x2="112" y2="110" stroke="#fb923c" stroke-width="5" stroke-linecap="round" />
+      </svg>
+    </div>
+    <h3 class="empty-title">Chưa có ghi chú nào</h3>
+    <p class="empty-sub">Bắt đầu bằng cách tạo ghi chú mới.</p>
+    <a class="empty-btn" href="{{ url_for('notes.create') }}">＋ Add New Note</a>
+  </section>
+  {% endfor %}
+</div>
+<script>
+  (function () {
+    function setupDeck(section) {
+      const wrap = section.querySelector('.deck-wrap');
+      if (!wrap) return;
+      const scroller = wrap.querySelector('.deck-scroll');
+      const prev = wrap.querySelector('.deck-nav.prev');
+      const next = wrap.querySelector('.deck-nav.next');
+
+      function canScroll() {
+        // có tràn ngang không
+        return scroller.scrollWidth > scroller.clientWidth + 2;
+      }
+      function updateButtons() {
+        if (!prev || !next) return;
+        if (!canScroll()) { prev.disabled = true; next.disabled = true; return; }
+        prev.disabled = scroller.scrollLeft <= 0;
+        const maxLeft = scroller.scrollWidth - scroller.clientWidth - 1;
+        next.disabled = scroller.scrollLeft >= maxLeft;
+      }
+      function scrollByDir(dir) {
+        const amount = Math.max(240, Math.floor(scroller.clientWidth * 0.8));
+        scroller.scrollBy({ left: dir * amount, behavior: 'smooth' });
+      }
+
+      prev && prev.addEventListener('click', () => scrollByDir(-1));
+      next && next.addEventListener('click', () => scrollByDir(1));
+      scroller.addEventListener('scroll', updateButtons);
+      window.addEventListener('resize', updateButtons);
+      updateButtons();
+    }
+
+    document.querySelectorAll('.deck-section').forEach(setupDeck);
+  })();
+</script>
+{% endblock %}
