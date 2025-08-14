@@ -1,3 +1,4 @@
+from pydoc import doc
 from app.utils.feed import get_recent_for_user, get_popular
 from flask import flash, send_from_directory, Blueprint, render_template, request, redirect, url_for, session, jsonify, current_app
 from bson.objectid import ObjectId
@@ -5,6 +6,19 @@ from bson.errors import InvalidId
 import datetime, time
 from app import mongo
 from app.utils.auth import login_required
+from threading import Thread
+from app.ai.rag import upsert_note as rag_upsert, delete_note as rag_delete, search
+
+def _async(fn, *args, **kwargs):
+    def wrapper():
+        try:
+            fn(*args, **kwargs)
+        except Exception as e:
+            # Log error thay vì silent fail
+            current_app.logger.error(f"Background task failed: {e}")
+    t = Thread(target=wrapper, daemon=True)
+    t.start()
+
 notes_bp = Blueprint("notes", __name__)
 
 # FEED TỔNG HỢP (tất cả chủ đề của user)
@@ -82,7 +96,7 @@ def create():
     if request.method == "POST":
         category = request.form.get("category") or "general"
         color = request.form.get("color") or "#fef9c3"  # Default yellow color
-        mongo.db.notes.insert_one({
+        inserted = mongo.db.notes.insert_one({
             "user_id": session["user"],
             "title": request.form["title"],
             "content": request.form["content"],
@@ -90,6 +104,11 @@ def create():
             "color": color,
             "created_at": datetime.datetime.utcnow(),
         })
+
+        doc = mongo.db.notes.find_one({"_id": inserted.inserted_id})
+        if doc:
+            _async(rag_upsert, doc)
+
         # nếu tạo theo chủ đề -> quay lại trang chủ đề, ngược lại về feed tổng hợp
         flash("Tạo thành công!", "success")
         return redirect(url_for("notes.category_view", cat=category) if category else url_for("notes.index"))
@@ -115,6 +134,7 @@ def delete(note_id):
         else:
             # Note không có trong storage, xóa hoàn toàn
             mongo.db.notes.delete_one({"_id": ObjectId(note_id), "user_id": user_id})
+            _async(rag_delete, note_id)
             flash("Đã xóa ghi chú", "success")
             
     except InvalidId:
@@ -160,6 +180,29 @@ def view_note(note_id):
         pass
     return render_template("view_note.html", note=note)
 
+@notes_bp.route("/api/search", methods=["GET"])
+@login_required
+def semantic_search():
+    query = request.args.get("q", "")
+    if not query:
+        return jsonify({"results": []})
+    
+    results = search(session["user"], query, top_k=10)
+    return jsonify({"results": results})
+
+@notes_bp.route("/api/ai/suggest", methods=["POST"])
+@login_required
+def ai_suggest():
+    """AI đề xuất notes liên quan dựa trên context"""
+    data = request.get_json()
+    context = data.get("context", "")
+    
+    # Tìm notes liên quan
+    related_notes = search(session["user"], context, top_k=3)
+    
+    # Gửi context + related_notes cho AI model (Ollama)
+    # để sinh response thông minh
+    return jsonify({"suggestions": related_notes})
 # ========== API JSON NGAY TẠI /notes ==========
 @notes_bp.get("/notes")
 @login_required
@@ -213,19 +256,33 @@ def edit(note_id):
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
         content = request.form.get("content") or ""
+        category = request.form.get("category") or note.get("category", "general")
         color = request.form.get("color") or (note.get("color") or "#fff3b0")
 
         if not title:
             # bắt buộc tiêu đề
             return render_template("edit_note.html", note=note, error="Tiêu đề không được để trống")
 
+        # Cập nhật note trong MongoDB
         mongo.db.notes.update_one(
             {"_id": note["_id"]},
-            {"$set": {"title": title, "content": content, "color": color}}
+            {"$set": {
+                "title": title, 
+                "content": content, 
+                "category": category,
+                "color": color,
+                "updated_at": datetime.datetime.utcnow()
+            }}
         )
-        cat = request.form.get("category") or note.get("category")
+        
+        # Lấy document đã được cập nhật để upsert vào RAG
+        updated_doc = mongo.db.notes.find_one({"_id": ObjectId(note_id), "user_id": session["user"]})
+        if updated_doc:
+            # Async update RAG với document mới
+            _async(rag_upsert, updated_doc)
+            
         flash("Cập nhật thành công!", "success")
-        return redirect(url_for("notes.category_view", cat=cat) if cat and cat != "general" else url_for("notes.index"))
+        return redirect(url_for("notes.category_view", cat=category) if category and category != "general" else url_for("notes.index"))
 
     return render_template("edit_note.html", note=note)
 
@@ -255,6 +312,8 @@ def duplicate(note_id):
     if not res.acknowledged:
         flash("Không thể tạo bản sao ghi chú", "error")
         return jsonify({"error": "failed to create duplicate"}), 500
+    doc = mongo.db.notes.find_one({"_id": res.inserted_id})
+    _async(rag_upsert, doc)
     flash("Nhân bản thành công", "success")
     return jsonify({"id": str(res.inserted_id)})
 

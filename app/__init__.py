@@ -28,7 +28,7 @@ def ensure_indexes(app):
         mongo.db.notes.create_index([("view_count", -1)])
         # (để dành cho template nếu cần sau này)
         # mongo.db.note_templates.create_index([("is_active", 1), ("created_at", -1)])
-
+        
 def create_app():
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(Config)
@@ -45,8 +45,9 @@ def create_app():
     from .routes.auth import auth_bp
     from .routes.notes import notes_bp
     from .routes.statistic import statistic_bp
+    from .routes.ai import ai_bp
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(notes_bp)
     app.register_blueprint(statistic_bp)
-
+    app.register_blueprint(ai_bp)
     return app

@@ -1,14 +1,12 @@
 Flask
 Flask-WTF
-Flask-SQLAlchemy
-python-dotenv
 gunicorn
 flask-pymongo
 python-dotenv
 werkzeug
 Flask-Session
 redis
-qdrant-client
+qdrant-client>=1.7.0
 sentence-transformers
 ollama
 nltk
