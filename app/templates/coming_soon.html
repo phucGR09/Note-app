@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ feature_name }} - Sắp ra mắt{% endblock %}
+
+{% block extra_css %}
+
+{% endblock %}
+
+{% block content %}
+<div class="coming-soon-container">
+    <div class="coming-soon-content">
+        <div class="feature-icon">🚀</div>
+        
+        <div class="coming-soon-badge">Sắp ra mắt</div>
+        
+        <h1 class="feature-title">{{ feature_name }}</h1>
+        
+        <p class="feature-description">
+            {{ description }}
+        </p>
+        
+        <div class="progress-indicator">
+            <div class="progress-text">Đang phát triển...</div>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+        
+        <p style="color: rgba(255, 255, 255, 0.6); margin-bottom: 30px;">
+            Tính năng này sẽ sớm được ra mắt trong các phiên bản tới. 
+            Hãy theo dõi để không bỏ lỡ những cập nhật mới nhất!
+        </p>
+        
+        <a href="{{ url_for('model.model_hub') }}" class="back-btn">
+            ← Quay lại Model Hub
+        </a>
+    </div>
+</div>
+{% endblock %}

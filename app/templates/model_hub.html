@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}AI Model Hub{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
+<div class="model-hub">
+  <div class="tech-grid"></div>
+  <div class="hub-container">
+    <h1 class="hub-title">AI Model Hub</h1>
+    <p class="hub-subtitle">
+      Khám phá sức mạnh của AI trong việc quản lý ghi chú thông minh.
+      Trải nghiệm các tính năng tiên tiến được thiết kế để nâng cao hiệu suất làm việc của bạn.
+    </p>
+
+    <div class="features-grid">
+      <!-- Chat Assistant -->
+      <div class="feature-card pulse-animation" onclick="location.href='{{ url_for('model.chat_interface') }}'">
+        <div class="feature-icon">
+          💬
+        </div>
+        <h3 class="feature-title">AI Chat Assistant</h3>
+        <div class="feature-status status-available">Có sẵn</div>
+        <p class="feature-description">
+          Trò chuyện với AI để tìm kiếm thông tin, xem thống kê và nhận hỗ trợ.
+          Hệ thống hiểu ngữ cảnh và cung cấp câu trả lời chính xác.
+        </p>
+        <a href="{{ url_for('model.chat_interface') }}" class="feature-action">
+          Bắt đầu trò chuyện
+        </a>
+      </div>
+
+      <!-- AI Commands -->
+      <div class="feature-card" onclick="location.href='{{ url_for('model.commands_interface') }}'">
+        <div class="feature-icon">
+          ⚡
+        </div>
+        <h3 class="feature-title">AI Commands</h3>
+        <div class="feature-status status-coming">Sắp ra mắt</div>
+        <p class="feature-description">
+          Tự động tạo ghi chú bằng lệnh AI. Chỉ cần mô tả ý tưởng,
+          AI sẽ tạo ra ghi chú có cấu trúc và nội dung hoàn chỉnh.
+        </p>
+        <button class="feature-action" disabled>
+          Sắp ra mắt
+        </button>
+      </div>
+
+      <!-- Collaborative Workspace -->
+      <div class="feature-card" onclick="location.href='{{ url_for('model.colab_interface') }}'">
+        <div class="feature-icon">
+          🤝
+        </div>
+        <h3 class="feature-title">Colab Workspace</h3>
+        <div class="feature-status status-coming">Sắp ra mắt</div>
+        <p class="feature-description">
+          Chia sẻ workspace với đồng nghiệp. Cùng nhau chỉnh sửa,
+          thảo luận và phát triển ý tưởng trong môi trường hợp tác.
+        </p>
+        <button class="feature-action" disabled>
+          Sắp ra mắt
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Hiệu ứng hover và animations
+  document.addEventListener('DOMContentLoaded', function () {
+    const cards = document.querySelectorAll('.feature-card');
+
+    cards.forEach(card => {
+      card.addEventListener('mouseenter', function () {
+        this.style.transform = 'translateY(-10px) scale(1.02)';
+      });
+
+      card.addEventListener('mouseleave', function () {
+        this.style.transform = 'translateY(0) scale(1)';
+      });
+    });
+  });
+</script>
+{% endblock %}

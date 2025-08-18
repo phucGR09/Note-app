@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css"
-    integrity="sha512-vKM265GZr3GQe0FZ8vE0o5c2Kq8kC0cXl0JGg1QJkBq9oE7vPdaK5cYkqG0cQvJ7mEyn0q8vGqH4f9Csw1qY0w=="
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css"
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
 <head>
@@ -192,12 +191,12 @@
                             <span>Storage</span>
                         </a>
 
-                        <a href="#" class="menu-item menu-disabled" data-tooltip="Coming Soon - AI Model Integration">
+                        <a href="{{ url_for('model.model_hub') }}" class="menu-item">
                             <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                                 <path
                                     d="M12 2L13.09 8.26L22 9L13.09 9.74L12 16L10.91 9.74L2 9L10.91 8.26L12 2ZM4 14L5 17L8 18L5 19L4 22L3 19L0 18L3 17L4 14ZM19 14L20 17L23 18L20 19L19 22L18 19L15 18L18 17L19 14Z" />
                             </svg>
-                            <span>Model</span>
+                            <span>AI Model</span>
                         </a>
                     </nav>
                 </div>
@@ -224,7 +223,7 @@
     </script>
     <!-- trước </body> -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
     <script>
         // cấu hình mặc định
         toastr.options = {
@@ -254,6 +253,8 @@
             });
         })();
     </script>
+
+    {% block extra_js %}{% endblock %}
 
 </body>
 

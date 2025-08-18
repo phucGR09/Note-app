@@ -1,0 +1,824 @@
+{% extends "base.html" %}
+
+{% block title %}AI Chat Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-container {
+    display: flex;
+    height: calc(100vh - 80px);
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  }
+
+  .chat-sidebar {
+    width: 300px;
+    background: rgba(255, 255, 255, 0.05);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 30px 20px;
+    overflow-y: auto;
+  }
+
+  .sidebar-title {
+    color: white;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .guide-section {
+    margin-bottom: 25px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    border-left: 4px solid var(--brand);
+  }
+
+  .guide-title {
+    color: var(--brand);
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .guide-examples {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .guide-examples li {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .guide-examples li:last-child {
+    border-bottom: none;
+  }
+
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .chat-header {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 20px 30px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .chat-title {
+    color: white;
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .chat-messages {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  .message {
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    animation: messageSlide 0.3s ease-out;
+  }
+
+  @keyframes messageSlide {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .message-user {
+    justify-content: flex-end;
+  }
+
+  .message-user .message-content {
+    background: linear-gradient(135deg, var(--brand), #a0a0ff);
+    color: white;
+    margin-left: auto;
+  }
+
+  .message-assistant {
+    justify-content: flex-start;
+  }
+
+  .message-assistant .message-content {
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .message-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .avatar-user {
+    background: linear-gradient(135deg, var(--brand), #a0a0ff);
+    color: white;
+  }
+
+  .avatar-assistant {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+  }
+
+  .message-content {
+    max-width: 70%;
+    padding: 15px 20px;
+    border-radius: 15px;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+
+  .message-time {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin-top: 5px;
+  }
+
+  .typing-indicator {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .typing-indicator.active {
+    display: flex;
+    animation: messageSlide 0.3s ease-out;
+  }
+
+  .typing-dots {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 15px 20px;
+    border-radius: 15px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .typing-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    animation: typingPulse 1.4s infinite ease-in-out;
+  }
+
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typingPulse {
+
+    0%,
+    80%,
+    100% {
+      opacity: 0.3;
+    }
+
+    40% {
+      opacity: 1;
+    }
+  }
+
+  .chat-input-container {
+    padding: 20px 30px;
+    background: rgba(255, 255, 255, 0.05);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .chat-input-form {
+    display: flex;
+    gap: 15px;
+    align-items: flex-end;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 25px;
+    padding: 15px 20px;
+    color: white;
+    font-size: 1rem;
+    resize: none;
+    min-height: 50px;
+    max-height: 120px;
+    transition: all 0.3s ease;
+  }
+
+  .chat-input:focus {
+    outline: none;
+    border-color: var(--brand);
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  }
+
+  .chat-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .chat-send-btn {
+    background: linear-gradient(135deg, var(--brand), #a0a0ff);
+    border: none;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .chat-send-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+    box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+  }
+
+  .chat-send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .empty-chat {
+    text-align: center;
+    margin-top: 50px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .empty-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    opacity: 0.3;
+  }
+
+  .empty-title {
+    font-size: 1.3rem;
+    margin-bottom: 10px;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  @media (max-width: 768px) {
+    .chat-container {
+      flex-direction: column;
+    }
+
+    .chat-sidebar {
+      width: 100%;
+      max-height: 200px;
+      border-right: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .guide-section {
+      margin-bottom: 15px;
+      padding: 15px;
+    }
+
+    .chat-input-container {
+      padding: 15px 20px;
+    }
+
+    .message-content {
+      max-width: 85%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+  <!-- Sidebar -->
+  <div class="chat-sidebar">
+    <h2 class="sidebar-title">💡 Hướng dẫn Chat</h2>
+
+    <div class="guide-section">
+      <h3 class="guide-title">
+        📊 Thống kê & Dữ liệu
+      </h3>
+      <ul class="guide-examples">
+        <li>"Tôi có bao nhiêu ghi chú?"</li>
+        <li>"Số ghi chú hôm nay"</li>
+        <li>"Ghi chú theo danh mục"</li>
+        <li>"Thống kê 7 ngày qua"</li>
+      </ul>
+    </div>
+
+    <div class="guide-section">
+      <h3 class="guide-title">
+        🔍 Tìm kiếm thông minh
+      </h3>
+      <ul class="guide-examples">
+        <li>"Tìm ghi chú về Python"</li>
+        <li>"Nội dung liên quan đến AI"</li>
+        <li>"Ghi chú dự án web"</li>
+        <li>"Tài liệu học tập"</li>
+      </ul>
+    </div>
+
+    <div class="guide-section">
+      <h3 class="guide-title">
+        ❓ Hỗ trợ & Giúp đỡ
+      </h3>
+      <ul class="guide-examples">
+        <li>"Làm sao để tạo ghi chú?"</li>
+        <li>"Hướng dẫn sử dụng"</li>
+        <li>"Tính năng mới"</li>
+        <li>"Liên hệ hỗ trợ"</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Main Chat Area -->
+  <div class="chat-main">
+    <div class="chat-header">
+      <h1 class="chat-title">🤖 AI Chat Assistant</h1>
+      <div class="session-debug" id="sessionDebug"
+        style="font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-top: 5px;">
+        Session: <span id="sessionIdDisplay">Initializing...</span><br>
+        User: {{ session.get('user', 'Not found') }}<br>
+        Chat History Count: {{ chat_history|length }}<br>
+        <button onclick="formatExistingMessages()"
+          style="background: #2563eb; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-top: 5px;">
+          🔄 Re-format Messages
+        </button>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      {% if chat_history|length == 0 %}
+      <div class="empty-chat">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">Chào bạn! Tôi có thể giúp gì?</div>
+        <p>Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn đầu tiên.</p>
+      </div>
+      {% else %}
+      {% for message in chat_history %}
+      <div class="message message-{{ message.message_type }}">
+        <div class="message-avatar avatar-{{ message.message_type }}">
+          {{ '👤' if message.message_type == 'user' else '🤖' }}
+        </div>
+        <div class="message-content">
+          {% if message.message_type == 'assistant' %}
+          {{ message.content | format_markdown | safe }}
+          {% else %}
+          <div style="white-space: pre-wrap;">{{ message.content }}</div>
+          {% endif %}
+          <div class="message-time">
+            {{ message.timestamp.strftime('%H:%M - %d/%m') }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      <!-- Typing indicator -->
+      <div class="typing-indicator" id="typingIndicator">
+        <div class="message-avatar avatar-assistant">🤖</div>
+        <div class="typing-dots">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-container">
+      <form class="chat-input-form" id="chatForm">
+        <textarea class="chat-input" id="messageInput" placeholder="Nhập tin nhắn của bạn..." rows="1"></textarea>
+        <button type="submit" class="chat-send-btn" id="sendBtn">
+          📤
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  console.log('🚀 JavaScript file started loading - chat_interface.html');
+
+  let currentSessionId = null;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    console.log('🔧 DOM loaded, initializing chat...');
+
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatMessages = document.getElementById('chatMessages');
+    const typingIndicator = document.getElementById('typingIndicator');
+
+    console.log('🔧 Elements found:', {
+      chatForm: !!chatForm,
+      messageInput: !!messageInput,
+      sendBtn: !!sendBtn,
+      chatMessages: !!chatMessages,
+      typingIndicator: !!typingIndicator
+    });
+
+    // Auto-resize textarea
+    messageInput.addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    // Send message on Enter (not Shift+Enter)
+    messageInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        console.log('🔧 Enter key pressed, calling sendMessage()');
+        sendMessage();
+      }
+    });
+
+    // Form submit
+    chatForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      console.log('🔧 Form submitted, calling sendMessage()');
+      sendMessage();
+    });
+
+    // Button click (additional safety)
+    sendBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      console.log('🔧 Send button clicked, calling sendMessage()');
+      sendMessage();
+    });
+
+    function sendMessage() {
+      console.log('🚀 sendMessage() function called!');
+      const message = messageInput.value.trim();
+      console.log('🔧 Message value:', message);
+      if (!message) {
+        console.log('❌ Empty message, returning early');
+        return;
+      }
+
+      console.log('🔍 DEBUG: Sending message:', message);
+      console.log('🔍 DEBUG: Current session_id:', currentSessionId);
+      console.log('🔍 DEBUG: Current cookies:', document.cookie);
+      console.log('🔍 DEBUG: Page location:', window.location.href);
+
+      // Disable input
+      messageInput.disabled = true;
+      sendBtn.disabled = true;
+
+      // Add user message to chat
+      addMessageToChat('user', message);
+
+      // Clear input
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+
+      // Show typing indicator
+      showTypingIndicator();
+
+      // Send to API
+      const requestBody = {
+        message: message
+      };
+
+      // Only include session_id if it's not null
+      if (currentSessionId) {
+        requestBody.session_id = currentSessionId;
+      }
+
+      console.log('📤 Request body:', requestBody);
+
+      fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // Đảm bảo cookies được gửi
+        body: JSON.stringify(requestBody)
+      })
+        .then(response => {
+          console.log('📡 Response status:', response.status);
+          console.log('📡 Response headers:', [...response.headers.entries()]);
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+
+          return response.json();
+        })
+        .then(data => {
+          console.log('✅ API Response:', data);
+          hideTypingIndicator();
+
+          if (data.success) {
+            console.log('🔄 Updating session_id from', currentSessionId, 'to', data.session_id);
+            currentSessionId = data.session_id;
+            updateSessionDisplay();
+            addMessageToChat('assistant', data.ai_response.content);
+          } else {
+            console.error('❌ API Error:', data.error);
+            addMessageToChat('assistant', data.error || 'Có lỗi xảy ra, vui lòng thử lại.');
+          }
+        })
+        .catch(error => {
+          hideTypingIndicator();
+          console.error('❌ Network Error:', error);
+          addMessageToChat('assistant', 'Lỗi kết nối. Vui lòng thử lại sau.');
+        })
+        .finally(() => {
+          // Re-enable input
+          messageInput.disabled = false;
+          sendBtn.disabled = false;
+          messageInput.focus();
+        });
+    }
+
+    function addMessageToChat(type, content) {
+      // Remove empty chat message if exists
+      const emptyChat = chatMessages.querySelector('.empty-chat');
+      if (emptyChat) {
+        emptyChat.remove();
+      }
+
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message message-${type}`;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' - ' + now.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit'
+      });
+
+      // Format content để hiển thị markdown đúng cách
+      let formattedContent = content;
+      if (type === 'assistant') {
+        formattedContent = formatMarkdownContent(content);
+      } else {
+        // Preserve newlines cho user message và escape HTML
+        formattedContent = '<div style="white-space: pre-wrap;">' + escapeHtml(content) + '</div>';
+      }
+
+      messageDiv.innerHTML = `
+            <div class="message-avatar avatar-${type}">
+                ${type === 'user' ? '👤' : '🤖'}
+            </div>
+            <div class="message-content">
+                ${formattedContent}
+                <div class="message-time">${timeStr}</div>
+            </div>
+        `;
+
+      chatMessages.appendChild(messageDiv);
+
+      // Scroll to bottom
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function formatMarkdownContent(content) {
+      console.log('🔧 Formatting content:', content.substring(0, 150) + '...');
+
+      // Cải thiện hiển thị markdown cho AI responses
+      let formatted = content
+        // Xử lý emoji patterns trước
+        .replace(/👋\s*/g, '👋 ')
+        .replace(/📋\s*/g, '📋 ')
+        .replace(/💡\s*/g, '💡 ')
+        .replace(/🎯\s*/g, '🎯 ')
+        .replace(/📄\s*/g, '📄 ')
+        .replace(/🔗\s*/g, '🔗 ')
+
+        // Bold text: **text** -> <strong>text</strong>
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        // Italic text: *text* -> <em>text</em> (nhưng không áp dụng cho emoji)
+        .replace(/\*([^*\s][^*]*[^*\s])\*/g, '<em>$1</em>')
+
+        // Code blocks: ```code``` -> <code>code</code>
+        .replace(/```(.*?)```/gs, '<code class="code-block">$1</code>')
+        // Inline code: `code` -> <code>code</code>
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+
+        // Headers: ### text -> <h3>text</h3>
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+
+        // Citations và references
+        .replace(/\[(\d+)\]/g, '<span class="citation">[$1]</span>')
+
+        // Line breaks: \n\n -> <br><br>
+        .replace(/\n\n/g, '<br><br>')
+        // Single line breaks: \n -> <br>
+        .replace(/\n/g, '<br>')
+
+        // Bullet points: - item -> <li>item</li>
+        .replace(/^[\-\*]\s+(.*$)/gim, '<li>$1</li>')
+        // Numbered lists: 1. item -> <li>item</li>
+        .replace(/^\d+\.\s+(.*$)/gim, '<li>$1</li>')
+
+        // Links: [text](url) -> <a href="url">text</a>
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+      // Wrap consecutive <li> elements in <ul>
+      formatted = formatted.replace(/(<li>.*?<\/li>)(\s*<li>.*?<\/li>)*/gs, function (match) {
+        if (!match.includes('<ul>')) {
+          return '<ul>' + match + '</ul>';
+        }
+        return match;
+      });
+
+      // Clean up extra br tags
+      formatted = formatted.replace(/<br><br><br>/g, '<br><br>');
+
+      console.log('✨ Formatted result:', formatted.substring(0, 150) + '...');
+
+      return formatted;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showTypingIndicator() {
+      typingIndicator.classList.add('active');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+      typingIndicator.classList.remove('active');
+    }
+
+    // Initialize session from existing chat history
+    function initializeSession() {
+      // Simple check for existing messages
+      const existingMessages = document.querySelectorAll('.message-assistant');
+
+      if (existingMessages.length > 0) {
+        console.log('📝 Found existing chat history, formatting assistant messages...');
+
+        // Try to get session_id from existing messages
+        const lastMessage = existingMessages[existingMessages.length - 1];
+        // Session ID will be handled by server-side logic
+
+        // Format existing assistant messages với markdown
+        formatExistingMessages();
+      }
+
+      updateSessionDisplay();
+
+      if (!currentSessionId) {
+        console.log('🆕 Starting new chat session (session_id will be generated on first message)');
+      }
+    }
+
+    function formatExistingMessages() {
+      // Format lại tất cả messages (cả user và assistant)
+      const allMessages = document.querySelectorAll('.message .message-content');
+
+      console.log('🔍 Found', allMessages.length, 'messages to format');
+
+      allMessages.forEach((messageContent, index) => {
+        const messageDiv = messageContent.closest('.message');
+        const isAssistant = messageDiv.classList.contains('message-assistant');
+        const timeDiv = messageContent.querySelector('.message-time');
+        let timeHtml = '';
+
+        // Backup time HTML
+        if (timeDiv) {
+          timeHtml = timeDiv.outerHTML;
+        }
+
+        // Lấy raw content từ server-side data nếu có thể
+        let rawContent = messageContent.textContent || messageContent.innerText || '';
+
+        // Remove time text from content
+        if (timeDiv) {
+          const timeText = timeDiv.textContent || '';
+          rawContent = rawContent.replace(timeText, '').trim();
+        }
+
+        console.log(`📝 Message ${index + 1} (${isAssistant ? 'assistant' : 'user'}) raw content:`, rawContent.substring(0, 100) + '...');
+
+        if (rawContent.trim()) {
+          let formattedContent;
+
+          if (isAssistant) {
+            // Format markdown cho assistant
+            formattedContent = formatMarkdownContent(rawContent.trim());
+          } else {
+            // Preserve newlines cho user với white-space: pre-wrap
+            formattedContent = '<div style="white-space: pre-wrap;">' + escapeHtml(rawContent.trim()) + '</div>';
+          }
+
+          console.log(`✨ Message ${index + 1} formatted:`, formattedContent.substring(0, 100) + '...');
+
+          // Cập nhật nội dung với format mới
+          messageContent.innerHTML = formattedContent + timeHtml;
+        }
+      });
+
+      console.log('✅ Finished formatting all messages');
+    }
+
+    function updateSessionDisplay() {
+      const sessionDisplay = document.getElementById('sessionIdDisplay');
+      if (sessionDisplay) {
+        if (currentSessionId) {
+          sessionDisplay.textContent = currentSessionId.substring(0, 8) + '...';
+        } else {
+          sessionDisplay.textContent = 'New Session';
+        }
+      }
+    }
+
+    // Initialize session from existing chat history
+    function initializeSession() {
+      // Simple check for existing messages
+      const existingMessages = document.querySelectorAll('.message-assistant');
+      console.log('🔧 Initializing session, found', existingMessages.length, 'existing messages');
+
+      if (existingMessages.length > 0) {
+        const lastMessage = existingMessages[existingMessages.length - 1];
+        // Session ID will be handled by server-side logic
+
+        // Format existing assistant messages với markdown
+        formatExistingMessages();
+      }
+
+      updateSessionDisplay();
+
+      if (!currentSessionId) {
+        console.log('🆕 Starting new chat session (session_id will be generated on first message)');
+      }
+    }
+
+    // Focus on input when page loads
+    messageInput.focus();
+
+    // Scroll to bottom on page load
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Initialize session
+    initializeSession();
+  });
+
+  console.log('🚀 JavaScript file finished loading - chat_interface.html');
+</script>
+
+<!-- Set session_id from server data -->
+{% if chat_history and chat_history|length > 0 %}
+<script>
+  // Set currentSessionId from last message in history
+  {% set last_message = chat_history[-1] %}
+  {% if last_message and last_message.session_id %}
+  if (typeof currentSessionId === 'undefined') {
+    var currentSessionId = "{{ last_message.session_id }}";
+  } else {
+    currentSessionId = "{{ last_message.session_id }}";
+  }
+  console.log('🔄 Session ID set from server:', currentSessionId);
+  {% endif %}
+</script>
+{% endif %}
+
+{% endblock %}

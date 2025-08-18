@@ -1,0 +1,7 @@
+echo "*.pyc
+__pycache__
+.git
+.env
+*.log
+node_modules
+.vscode" > .dockerignore

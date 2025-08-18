@@ -14,6 +14,28 @@ RAG_ENV = os.getenv("RAG_ENV", "dev")
 COLLECTION = f"notes_{RAG_ENV}"
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://host.docker.internal:11434")
 
+def clean_response(text: str) -> str:
+    """Làm sạch response để tự nhiên hơn"""
+    if not text:
+        return text
+    
+    # Loại bỏ các phần prompt bị lặp lại
+    text = re.sub(r'Câu hỏi:.*', '', text, flags=re.DOTALL)
+    text = re.sub(r'QUAN TRỌNG:.*', '', text, flags=re.DOTALL)
+    text = re.sub(r'Hãy trả lời.*', '', text, flags=re.DOTALL)
+    
+    # Loại bỏ các header cứng nhắc
+    text = re.sub(r'=== .* ===\s*', '', text)
+    text = re.sub(r'Note \[\d+\]:.*?\n', '', text)
+    
+    # Loại bỏ nhiều dòng trống
+    text = re.sub(r'\n\s*\n+', '\n\n', text)
+    
+    # Trim whitespace
+    text = text.strip()
+    
+    return text
+
 # ---- 1) Embedding model (384-d)
 _model = None
 
@@ -63,7 +85,7 @@ def retrieve_bm25(user_id: str, query: str, top_k=8):
         })
     return out
 
-def hybrid_retrieve(user_id: str, query: str, top_k=8, use_bm25=True, alpha=0.7):
+def hybrid_retrieve(user_id: str, query: str, top_k=4, use_bm25=True, alpha=0.7):
     dense = retrieve_dense(user_id, query, top_k=top_k)
     if not use_bm25:
         # Chuẩn hoá dense theo min-max local
@@ -113,51 +135,254 @@ def hybrid_retrieve(user_id: str, query: str, top_k=8, use_bm25=True, alpha=0.7)
     return fused
 
 def compose_prompt(user_question: str, contexts: list):
-    # lấy top 5 đoạn ngắn gọn
-    ctx = []
-    cites = []
-    for i, c in enumerate(contexts[:5], start=1):
-        ctx.append(f"[{i}] (note_id={c['note_id']}, title={c.get('title','')}, score={c.get('score',0):.2f})\n{c['text']}")
-        cites.append({"idx": i, "note_id": c["note_id"], "title": c.get("title")})
-    ctx_block = "\n\n".join(ctx)
+    """Tạo prompt đơn giản và tập trung cho model nhỏ"""
+    
+    # Debug: In ra contexts nhận được
+    print(f"🔍 COMPOSE_PROMPT DEBUG:")
+    print(f"Question: {user_question}")
+    print(f"Received {len(contexts)} contexts:")
+    for i, ctx in enumerate(contexts):
+        print(f"  Context {i+1}: '{ctx.get('title', 'No title')}' (score: {ctx.get('score', 0):.3f})")
+        print(f"    Text preview: {str(ctx.get('text', ''))[:100]}...")
+        print()
+    
+    # Chỉ lấy context tốt nhất để tránh confuse model
+    if not contexts:
+        return "Không tìm thấy thông tin.", []
+    
+    # Lấy context có điểm cao nhất
+    best_context = contexts[0]
+    title = best_context.get('title', 'Ghi chú')
+    content = best_context.get('text', '')
+    
+    # Nếu có nhiều contexts có điểm cao, lấy thêm 1 context nữa
+    extra_context = ""
+    if len(contexts) > 1 and contexts[1].get('score', 0) >= 0.7:
+        extra_title = contexts[1].get('title', '')
+        extra_content = contexts[1].get('text', '')[:100] + "..."
+        extra_context = f"\n\nThông tin bổ sung từ \"{extra_title}\": {extra_content}"
+    
+    # Prompt đơn giản và trực tiếp
+    prompt = f"""Bạn là trợ lý thân thiện. Hãy trả lời dựa vào thông tin sau:
 
-    system = (
-      "Bạn là trợ lý tìm kiếm nội dung trong các ghi chú của người dùng. "
-      "Chỉ trả lời dựa trên phần 'Ngữ cảnh'. Nếu không chắc chắn, nói 'Không tìm thấy trong ghi chú'."
-    )
-    prompt = f"""{system}Ngữ cảnh:
-        {ctx_block}
+**{title}**: {content}{extra_context}
 
-        Câu hỏi: "{user_question}"
+Câu hỏi: {user_question}
 
-        Yêu cầu:
-        - Trả lời bằng tiếng Việt, ngắn gọn, chính xác.
-        - Chỉ dựa trên Ngữ cảnh.
-        - Liệt kê nguồn theo định dạng [1], [2] ở cuối câu trả lời.
-        """
+Hãy trả lời một cách tự nhiên và hữu ích."""
+    
+    # Debug: In ra prompt cuối cùng
+    print(f"🚀 SIMPLIFIED PROMPT:")
+    print("="*50)
+    print(prompt)
+    print("="*50)
+    
+    # Tạo citations đơn giản
+    cites = [{
+        "idx": 1,
+        "note_id": best_context.get("note_id"),
+        "title": best_context.get("title"),
+        "category": best_context.get("category", "Tổng hợp"),
+        "score": round(best_context.get("score", 0), 2),
+        "priority": "high"
+    }]
+    
+    if len(contexts) > 1 and contexts[1].get('score', 0) >= 0.7:
+        cites.append({
+            "idx": 2,
+            "note_id": contexts[1].get("note_id"),
+            "title": contexts[1].get("title"),
+            "category": contexts[1].get("category", "Tổng hợp"),
+            "score": round(contexts[1].get("score", 0), 2),
+            "priority": "medium"
+        })
+    
     return prompt, cites
 
-def call_ollama(prompt: str, model="phi3:instruct", temperature=0.2, max_tokens=512, timeout=120):
+def call_ollama(prompt: str, model="gemma:2b", temperature=0.3, max_tokens=200, timeout=120):
+    """Gọi Ollama với parameters tối ưu cho model nhỏ"""
     url = f"{OLLAMA_HOST}/api/generate"
     payload = {
         "model": model,
         "prompt": prompt,
         "stream": False,
-        "options": {"temperature": temperature, "top_p": 0.9, "max_tokens": max_tokens}
+        "options": {
+            "temperature": temperature,
+            "top_p": 0.9,
+            "num_predict": max_tokens,
+            "repeat_penalty": 1.1,
+            "stop": ["Câu hỏi:", "QUAN TRỌNG:", "==="]  # Tránh model lặp lại prompt
+        }
     }
-    r = requests.post(url, json=payload, timeout=timeout)
-    r.raise_for_status()
-    j = r.json()
-    return j.get("response", "").strip()
+    
+    print(f"🤖 CALLING OLLAMA: model={model}, temp={temperature}, max_tokens={max_tokens}")
+    
+    try:
+        r = requests.post(url, json=payload, timeout=timeout)
+        r.raise_for_status()
+        j = r.json()
+        
+        raw_response = j.get("response", "").strip()
+        print(f"🤖 RAW MODEL RESPONSE:")
+        print("="*50)
+        print(raw_response)
+        print("="*50)
+        
+        # Kiểm tra chất lượng response
+        if len(raw_response) < 15 or "thông tin liên quan" in raw_response.lower():
+            print("⚠️ Model response quality poor")
+            return None  # Trigger fallback
+            
+        return raw_response
+        
+    except Exception as e:
+        print(f"❌ Ollama error: {e}")
+        return None  # Trigger fallback
 
-def rag_answer(user_id: str, question: str, top_k=6, min_conf=0.35):
-    cands = hybrid_retrieve(user_id, question, top_k=top_k, use_bm25=True, alpha=0.7)
-    if not cands or max([c["score"] for c in cands]) < min_conf:
-        return {"answer": "Xin lỗi, mình không tìm thấy thông tin phù hợp trong ghi chú của bạn.", "citations": []}
-
-    prompt, cites = compose_prompt(question, cands)
-    ans = call_ollama(prompt)
-    return {"answer": ans, "citations": cites}
+def rag_answer(user_id: str, question: str, top_k=4, min_conf=0.35):
+    """RAG pipeline với ưu tiên notes điểm cao"""
+    # Retrieve contexts với top_k nhỏ để tập trung
+    contexts = hybrid_retrieve(user_id, question, top_k=top_k, use_bm25=True, alpha=0.7)
+    
+    if not contexts:
+        return {
+            "answer": "Xin lỗi, tôi không tìm thấy thông tin liên quan trong ghi chú của bạn. Bạn có thể thử đặt câu hỏi khác hoặc tạo ghi chú mới về chủ đề này.",
+            "citations": [],
+            "found_contexts": 0
+        }
+    
+    # Phân loại contexts theo điểm số
+    high_quality = [ctx for ctx in contexts if ctx.get("score", 0) >= 0.8]
+    medium_quality = [ctx for ctx in contexts if 0.5 <= ctx.get("score", 0) < 0.8]
+    low_quality = [ctx for ctx in contexts if ctx.get("score", 0) < 0.5]
+    
+    print(f"🔍 RAG Debug: High({len(high_quality)}), Medium({len(medium_quality)}), Low({len(low_quality)})")
+    for ctx in contexts:
+        print(f"  - {ctx.get('title', 'No title')}: {ctx.get('score', 0):.3f}")
+    
+    # Logic xử lý dựa trên chất lượng contexts
+    if high_quality:
+        # Có notes chất lượng cao - tập trung vào chúng
+        good_contexts = high_quality[:2]  # Chỉ lấy 2 best
+        if medium_quality:
+            good_contexts.extend(medium_quality[:1])  # Thêm 1 medium để tham khảo
+        confidence_msg = "high"
+        
+    elif medium_quality:
+        # Chỉ có notes chất lượng trung bình
+        good_contexts = medium_quality[:3]
+        confidence_msg = "medium"
+        
+    elif low_quality:
+        # Chỉ có notes chất lượng thấp
+        good_contexts = low_quality[:2]
+        confidence_msg = "low"
+        
+    else:
+        return {
+            "answer": f"Tôi tìm thấy một số thông tin liên quan nhưng độ tin cậy không cao. Bạn có thể thử đặt câu hỏi cụ thể hơn về: {', '.join([ctx.get('title', 'ghi chú') for ctx in contexts[:3]])}",
+            "citations": [],
+            "found_contexts": len(contexts)
+        }
+    
+    # Generate answer with enhanced prompt
+    try:
+        prompt, citations = compose_prompt(question, good_contexts)
+        
+        # Điều chỉnh model params dựa trên confidence - đơn giản hơn
+        if confidence_msg == "high":
+            temperature = 0.2  # Ít creative khi có info chính xác
+            max_tokens = 200
+        elif confidence_msg == "medium": 
+            temperature = 0.3  # Cân bằng
+            max_tokens = 180
+        else:
+            temperature = 0.4  # Creative hơn khi info ít
+            max_tokens = 150
+        
+        llm_response = call_ollama(
+            prompt, 
+            model="gemma:2b", 
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=120 
+        )
+        
+        # Kiểm tra nếu model response không tốt, dùng fallback
+        if llm_response is None or len(llm_response.strip()) < 20:
+            print("⚠️ Using content fallback due to poor model response")
+            
+            # Fallback: Trả lời trực tiếp từ content tốt nhất
+            best_ctx = good_contexts[0]
+            title = best_ctx.get('title', 'Ghi chú')
+            content = best_ctx.get('text', '')
+            
+            # Tạo câu trả lời thân thiện từ content
+            if any(word in question.lower() for word in ['là ai', 'bạn bè', 'danh sách', 'có ai']):
+                natural_answer = f"Theo ghi chú **{title}**, danh sách bao gồm:\n\n{content}"
+            elif any(word in question.lower() for word in ['thông tin', 'chi tiết', 'nội dung']):
+                natural_answer = f"Thông tin từ ghi chú **{title}**:\n\n{content}"
+            else:
+                natural_answer = f"Từ ghi chú **{title}**: {content}"
+        else:
+            # Làm sạch response từ model
+            natural_answer = clean_response(llm_response.strip())
+        
+        # Thêm metadata về confidence - đơn giản hơn
+        confidence_note = ""
+        if confidence_msg == "low":
+            confidence_note = "\n\n💡 *Lưu ý: Thông tin này có độ liên quan không cao. Bạn có thể tạo ghi chú chi tiết hơn về chủ đề này.*"
+        elif confidence_msg == "medium":
+            confidence_note = "\n\n📋 *Thông tin dựa trên ghi chú có độ liên quan trung bình. Có thể cần thêm chi tiết.*"
+        
+        return {
+            "answer": natural_answer + confidence_note,
+            "citations": citations,
+            "found_contexts": len(good_contexts),
+            "confidence": confidence_msg,
+            "question": question,
+            "total_contexts": len(contexts),
+            "score_distribution": {
+                "high": len(high_quality),
+                "medium": len(medium_quality), 
+                "low": len(low_quality)
+            }
+        }
+        
+    except Exception as e:
+        # Enhanced fallback với ưu tiên
+        print(f"❌ LLM Error: {str(e)}")
+        
+        fallback_answer = ""
+        if high_quality:
+            fallback_answer = "📋 **Thông tin chính từ ghi chú liên quan cao:**\n\n"
+            for i, ctx in enumerate(high_quality[:2], 1):
+                fallback_answer += f"**{i}. {ctx.get('title', 'Ghi chú')}** (Điểm: {ctx.get('score', 0):.2f})\n"
+                fallback_answer += f"{ctx.get('text', '')[:250]}...\n\n"
+        else:
+            fallback_answer = "📋 **Thông tin từ ghi chú liên quan:**\n\n"
+            for i, ctx in enumerate(good_contexts[:2], 1):
+                fallback_answer += f"**{i}. {ctx.get('title', 'Ghi chú')}** (Điểm: {ctx.get('score', 0):.2f})\n"
+                fallback_answer += f"{ctx.get('text', '')[:200]}...\n\n"
+        
+        citations = []
+        for i, ctx in enumerate(good_contexts, 1):
+            citations.append({
+                "idx": i, 
+                "note_id": ctx.get("note_id"), 
+                "title": ctx.get("title"),
+                "category": ctx.get("category", "Tổng hợp"),
+                "score": round(ctx.get("score", 0), 2),
+                "priority": "high" if ctx.get("score", 0) >= 0.8 else "medium"
+            })
+        
+        return {
+            "answer": fallback_answer + "\n\n⚠️ *AI không khả dụng, hiển thị thông tin trực tiếp từ ghi chú.*",
+            "citations": citations,
+            "error": f"LLM không khả dụng: {str(e)}",
+            "found_contexts": len(good_contexts),
+            "confidence": confidence_msg
+        }
 def get_embedder():
     global _model
     if _model is None:
